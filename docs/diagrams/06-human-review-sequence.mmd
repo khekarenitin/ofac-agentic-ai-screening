@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  participant Reviewer
+  participant API as FastAPI review endpoint
+  participant Service as ScreeningService.review
+  participant Store as CaseStore
+  participant Rules as apply_review
+  participant Audit as AuditLog
+  Reviewer->>API: POST /cases/{case_id}/review
+  API->>Service: review(case_id, action, reviewer, reason)
+  Service->>Store: lock + get case
+  Store-->>Service: current case
+  Service->>Rules: validate action and mutate case
+  Rules->>Rules: require pending/escalated status, reviewer, reason
+  alt Escalated case
+    Rules->>Rules: require different second reviewer
+  else LIKELY_MATCH and APPROVE directly
+    Rules-->>Service: ReviewError (must escalate first)
+  end
+  alt Review accepted
+    Rules-->>Service: updated case
+    Service->>Store: save(updated case)
+    Service->>Audit: log REVIEW event
+    Service-->>API: updated case
+    API-->>Reviewer: RELEASED / REJECTED / ESCALATED
+  else Review rejected
+    Service-->>API: ReviewError
+    API-->>Reviewer: HTTP 409
+  end

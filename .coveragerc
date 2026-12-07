@@ -1,0 +1,10 @@
+[run]
+source = app
+omit =
+    */__init__.py
+    */__pycache__/*
+    */scripts/create_single_entity_fixture.py
+
+[report]
+show_missing = True
+skip_empty = True

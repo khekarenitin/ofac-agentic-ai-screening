@@ -1,0 +1,48 @@
+
+# Python environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# Runtime and application data
+data/
+logs/
+.langgraph_api/
+
+# Generated Python/package artifacts
+build/
+dist/
+*.egg-info/
+*.whl
+
+# Test and lint artifacts
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Database and temporary files
+*.db
+*.sqlite
+*.sqlite3
+*.tmp
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

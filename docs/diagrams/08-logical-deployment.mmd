@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph Host[Application host — logical view only]
+    Caller[Java payment application / reviewer]
+    API[FastAPI process]
+    CLI[CLI process]
+    Graph[LangGraph runtime]
+    Agent[LangChain + ChatOllama client]
+    MCPClient[MCPAdapter stdio client]
+    MCPProc[FastMCP server subprocess]
+    CaseFiles[(cases JSON + audit JSONL)]
+  end
+  subgraph DataServices[Data services]
+    PG[(PostgreSQL database\nOFAC schema + pgvector)]
+    Ollama[(Ollama service\nchat + embeddings)]
+  end
+  Caller --> API
+  CLI --> Graph
+  API --> Graph
+  Graph --> Agent
+  Agent --> MCPClient -->|stdio| MCPProc
+  MCPProc --> PG
+  API --> CaseFiles
+  CLI --> CaseFiles
+  Agent --> Ollama
+  MCPProc --> Ollama
+  Note[No Docker/Kubernetes deployment manifests are included in the archive.]
+  Note -.-> Host

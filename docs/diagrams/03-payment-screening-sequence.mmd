@@ -1,0 +1,40 @@
+sequenceDiagram
+    participant Caller
+    participant Service
+    participant CaseStore
+    participant Graph as PaymentGraph
+    participant PartyOne as PartyTaskOne
+    participant PartyMany as OtherPartyTasks
+    participant Aggregate
+    participant Audit
+
+    Caller->>Service: Submit payment
+    Service->>Service: Validate payment and party names
+    Service->>CaseStore: Find case by payment ID
+
+    alt Case already exists
+        CaseStore-->>Service: Existing case
+        Service-->>Caller: Return existing case
+    else New case
+        Service->>Graph: Start payment graph
+        Graph->>Graph: Create one task for each party
+
+        par First party
+            Graph->>PartyOne: Screen first party
+        and Remaining parties
+            Graph->>PartyMany: Screen remaining parties independently
+        end
+
+        PartyOne-->>Graph: First party decision and evidence
+        PartyMany-->>Graph: Other party decisions and evidence
+        Graph->>Aggregate: Collect indexed party results
+        Aggregate->>Aggregate: Order results by party index
+        Aggregate->>Aggregate: Choose most severe party decision
+        Aggregate-->>Graph: Party results and payment decision
+        Graph-->>Service: Return graph result
+        Service->>Service: Map CLEAR to CLEARED
+        Service->>Service: Map other decisions to PENDING_REVIEW
+        Service->>CaseStore: Save case
+        Service->>Audit: Record screening event
+        Service-->>Caller: Return case and handling status
+    end

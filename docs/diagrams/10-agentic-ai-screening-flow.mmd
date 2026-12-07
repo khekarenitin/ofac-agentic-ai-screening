@@ -1,0 +1,31 @@
+flowchart TD
+    A[Payment] --> B[Screening Service]
+    B --> C[LangGraph Orchestration]
+    C --> D[Fan out: one task per party]
+
+    subgraph PARALLEL[Parallel party screening]
+        direction TB
+        E[LangChain Agent] -->|Tool call| F[MCP Watchlist Tool]
+        F --> G[FastMCP Server]
+        G --> H[PostgreSQL Hybrid Search]
+        H -->|Candidate results| F
+        F -->|Tool response| E
+        E --> I[LLM Screening Recommendation]
+        I --> J[Python Guardrails]
+    end
+
+    D --> E
+    J --> K[Party Results]
+    K --> L[LangGraph Aggregation]
+    L --> M[Case Management]
+    M --> N{Review required?}
+    N -->|No| O[Cleared Case]
+    N -->|Yes| P[Human Review]
+    P --> Q[Approve / Reject / Escalate]
+
+    classDef orchestration fill:#e8eafc,stroke:#4f46e5,color:#111827
+    classDef data fill:#fff4df,stroke:#b7791f,color:#111827
+    classDef control fill:#e7f5ec,stroke:#16803c,color:#111827
+    class C,D,E,F,G orchestration
+    class H data
+    class I,J,L,N control

@@ -1,0 +1,86 @@
+erDiagram
+  PAYMENT ||--|{ PARTY : contains
+  PAYMENT ||--o{ PARTY_RESULT : produces
+  PARTY ||--o| PARTY_RESULT : screened_as
+  CASE ||--|| PAYMENT : stores
+  CASE ||--o{ REVIEW : has
+  CASE ||--o{ AUDIT_EVENT : records
+  DATASET ||--|{ OFAC_ENTITY : contains
+  OFAC_ENTITY ||--o{ ENTITY_NAME : has
+  OFAC_ENTITY ||--o{ ENTITY_FEATURE : has
+  OFAC_ENTITY ||--o| ENTITY_DOCUMENT_EMBEDDING : represented_by
+  OFAC_ENTITY ||--o{ ENTITY_NAME_EMBEDDING : name_vectors
+  OFAC_ENTITY ||--o{ ENTITY_RELATIONSHIP : participates_in
+  DATASET ||--o{ REFERENCE_VALUE : defines
+  DATASET ||--o{ FEATURE_TYPE : defines
+
+  PAYMENT {
+    string payment_id
+    decimal amount
+    string currency
+  }
+  PARTY {
+    string role
+    string name
+    string country
+    string type
+  }
+  PARTY_RESULT {
+    string decision
+    int entry_ids
+    string reason
+  }
+  CASE {
+    string case_id
+    string overall_decision
+    string status
+    datetime created_at
+    datetime updated_at
+  }
+  REVIEW {
+    string action
+    string reviewer
+    string reason
+    datetime timestamp
+  }
+  AUDIT_EVENT {
+    string event
+    datetime timestamp
+    string details
+  }
+  DATASET {
+    int dataset_id
+    datetime data_as_of
+    string load_status
+  }
+  OFAC_ENTITY {
+    int entity_id
+    string entity_type_ref_id
+  }
+  ENTITY_NAME {
+    int name_id
+    string formatted_full_name
+  }
+  ENTITY_FEATURE {
+    string feature_type
+    string feature_value
+  }
+  ENTITY_DOCUMENT_EMBEDDING {
+    vector embedding
+    string document_text
+  }
+  ENTITY_NAME_EMBEDDING {
+    vector embedding
+    string name_text
+  }
+  ENTITY_RELATIONSHIP {
+    int related_entity_id
+  }
+  REFERENCE_VALUE {
+    int ref_id
+    string reference_value
+  }
+  FEATURE_TYPE {
+    int feature_type_id
+    string feature_type
+  }

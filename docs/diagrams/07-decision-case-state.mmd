@@ -1,0 +1,18 @@
+stateDiagram-v2
+  [*] --> Screening
+  Screening --> CLEARED: overall decision CLEAR
+  Screening --> PENDING_REVIEW: POTENTIAL_MATCH or LIKELY_MATCH
+  PENDING_REVIEW --> RELEASED: APPROVE (not direct for LIKELY_MATCH)
+  PENDING_REVIEW --> REJECTED: REJECT
+  PENDING_REVIEW --> ESCALATED: ESCALATE
+  ESCALATED --> RELEASED: APPROVE by different reviewer
+  ESCALATED --> REJECTED: REJECT by different reviewer
+  CLEARED --> [*]
+  RELEASED --> [*]
+  REJECTED --> [*]
+  note right of PENDING_REVIEW
+    Payment is held while awaiting review.
+  end note
+  note right of ESCALATED
+    Four-eyes rule: a different reviewer must decide.
+  end note

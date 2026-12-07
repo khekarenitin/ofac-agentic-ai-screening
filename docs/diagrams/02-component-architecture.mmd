@@ -1,0 +1,55 @@
+flowchart TB
+  subgraph Interfaces
+    CLI[demo_cli.py]
+    API[FastAPI: app.interfaces.api]
+    MCPServer[FastMCP: search_watchlist]
+    Studio[LangGraph Studio export]
+    Java[Java sample client]
+  end
+  subgraph Application
+    Service[ScreeningService]
+    Graph[PaymentScreeningGraph]
+    Review[apply_review]
+    CaseStore[CaseStore: JSON]
+    Audit[AuditLog: JSONL]
+  end
+  subgraph Domain
+    Models[Decision / CaseStatus / ReviewAction]
+    Comparator[attribute_comparator]
+    Ranking[candidate_ranking_service]
+    Port[WatchlistProvider interface]
+  end
+  subgraph Infrastructure
+    Agent[LangChain agent / ChatOllama]
+    MCPAdapter[MCPAdapter client]
+    Factory[watchlist_factory]
+    PGProvider[PostgresWatchlistProvider]
+    CSVProvider[CsvWatchlistProvider]
+    Retrieval[EntityRetrievalService]
+    Importer[SdnImportService + mappers]
+    Repos[PostgreSQL repositories]
+    DB[(PostgreSQL / pgvector)]
+    Ollama[(Ollama embeddings + chat)]
+  end
+  Java --> API
+  CLI --> Service
+  API --> Service
+  Studio --> Graph
+  Service --> Graph
+  Graph --> Agent
+  Agent --> MCPAdapter --> MCPServer --> Factory
+  Factory --> PGProvider
+  Factory --> CSVProvider
+  PGProvider --> Ranking
+  PGProvider --> Retrieval --> Ollama
+  PGProvider --> DB
+  MCPServer --> DB
+  Importer --> Repos --> DB
+  Importer --> Ollama
+  Agent --> Comparator
+  Graph --> Models
+  Service --> Review
+  Service --> CaseStore
+  Service --> Audit
+  Port -.implemented by.-> PGProvider
+  Port -.implemented by.-> CSVProvider

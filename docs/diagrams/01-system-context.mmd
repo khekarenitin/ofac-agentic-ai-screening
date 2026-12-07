@@ -1,0 +1,15 @@
+flowchart LR
+  Payment[Payment system / Java client] -->|POST /screen| API[FastAPI interface]
+  Operator[Reviewer / operations user] -->|case queue and review actions| API
+  CLI[Demo CLI] --> Service[Screening application]
+  API --> Service
+  Service --> Graph[LangGraph payment screening]
+  Graph --> Agent[LangChain agent + Ollama]
+  Agent -->|MCP tool call| MCP[FastMCP watchlist server]
+  MCP --> PG[(PostgreSQL OFAC data)]
+  MCP --> CSV[(CSV fallback)]
+  PG --> Embeddings[(pgvector embeddings)]
+  Import[OFAC SDN XML import] --> PG
+  Import --> Embeddings
+  Service --> Cases[(JSON case store)]
+  Service --> Audit[(JSONL audit log)]

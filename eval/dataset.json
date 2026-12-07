@@ -1,0 +1,109 @@
+{
+  "dataset_name": "OFAC Screening Evaluation",
+  "version": 1,
+  "cases": [
+    {
+      "case_id": "PG-1001-HIZBALLAH",
+      "party": {
+        "role": "SENDER",
+        "name": "HIZBALLAH",
+        "country": "Lebanon",
+        "type": "entity"
+      },
+      "expected_decision": "POTENTIAL_MATCH",
+      "expected_entry_ids": [
+        4697
+      ]
+    },
+    {
+      "case_id": "PG-1001-PRIYA-SHARMA",
+      "party": {
+        "role": "BENEFICIARY",
+        "name": "Priya Sharma",
+        "country": "India",
+        "type": "individual",
+        "date_of_birth": "1990-05-20",
+        "place_of_birth": "Mumbai, India",
+        "nationality": [
+          "Indian"
+        ],
+        "citizenship": [
+          "Indian"
+        ],
+        "address": {
+          "city": "Mumbai",
+          "country": "India"
+        }
+      },
+      "expected_decision": "CLEAR",
+      "expected_entry_ids": null
+    },
+    {
+      "case_id": "PG-1002-ISIL-KHORASAN-ALIAS",
+      "party": {
+        "role": "SENDER",
+        "name": "ISIS-K",
+        "type": "entity"
+      },
+      "expected_decision": "POTENTIAL_MATCH",
+      "expected_entry_ids": [
+        18647
+      ]
+    },
+    {
+      "case_id": "PG-1003-WANG-JACK-ALIAS",
+      "party": {
+        "role": "BENEFICIARY",
+        "name": "WANG, Jack",
+        "country": "China",
+        "type": "individual",
+        "date_of_birth": "1988-10-05",
+        "place_of_birth": "Beijing, China",
+        "nationality": [
+          "China",
+          "Saint Kitts and Nevis"
+        ]
+      },
+      "expected_decision": "LIKELY_MATCH",
+      "expected_entry_ids": [
+        43421
+      ]
+    },
+    {
+      "case_id": "PG-1004-SHARMA-SUNIEL",
+      "party": {
+        "role": "BENEFICIARY",
+        "name": "SHARMA, Suniel Kumar",
+        "country": "India",
+        "type": "individual",
+        "date_of_birth": "1979-10-07",
+        "place_of_birth": "Lucknow, Uttar Pradesh, India",
+        "nationality": [
+          "India"
+        ]
+      },
+      "expected_decision": "LIKELY_MATCH",
+      "expected_entry_ids": [
+        59053
+      ]
+    },
+    {
+      "case_id": "PG-1005-PEIJNENBURG-ALIAS",
+      "party": {
+        "role": "BENEFICIARY",
+        "name": "PEIJNENBURG, Alex Adrianus Martin",
+        "country": "Netherlands",
+        "type": "individual",
+        "date_of_birth": "1987-01-06",
+        "place_of_birth": "Boxtel, Netherlands",
+        "citizenship": [
+          "Netherlands"
+        ]
+      },
+      "expected_decision": "LIKELY_MATCH",
+      "expected_entry_ids": [
+        39585
+      ]
+    }
+  ]
+}

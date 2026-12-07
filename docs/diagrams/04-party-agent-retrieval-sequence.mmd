@@ -1,0 +1,44 @@
+sequenceDiagram
+  autonumber
+  participant Graph as LangGraph party node
+  participant Agent as LangChain agent
+  participant Tool as search_watchlist tool wrapper
+  participant Adapter as MCPAdapter client
+  participant MCP as FastMCP server
+  participant Factory as Watchlist factory
+  participant PG as PostgreSQL watchlist provider
+  participant DB as PostgreSQL with pgvector
+  participant Embed as Ollama embedding model
+  participant LLM as Ollama chat model
+  participant Comparator as Deterministic comparator and guardrails
+
+  Graph->>Agent: screen_party(party)
+  Agent->>Tool: Invoke search_watchlist
+  Tool->>Adapter: ainvoke(name, country)
+  Adapter->>MCP: Send MCP tool request
+  MCP->>Factory: search_watchlist(name, country)
+  Factory->>PG: search(name, country, top_n)
+  PG->>DB: Read latest LOADED dataset and run trigram or fuzzy search
+  PG->>Embed: Embed party name
+  Embed-->>PG: Return query vector
+  par Search name and alias embeddings
+    PG->>DB: Run name and alias vector search
+  and Search full-document embeddings
+    PG->>DB: Run full-document vector search
+  end
+  DB-->>PG: Return candidates from both vector searches
+  PG->>PG: Merge by entity_id, rank, and apply threshold
+  PG->>DB: Fetch candidate metadata and screening attributes
+  DB-->>PG: Return enriched candidates
+  PG-->>Factory: Return source and candidates
+  Factory-->>MCP: Return search response
+  MCP-->>Adapter: Return MCP tool result
+  Adapter-->>Tool: Return tool result
+  Tool->>Comparator: assess_candidates(party, candidates)
+  Comparator-->>Tool: Return per-candidate attribute assessments
+  Tool-->>Agent: Return enriched search result
+  Agent->>LLM: Send structured screening recommendation prompt
+  LLM-->>Agent: Return decision, entry IDs, and reason
+  Agent->>Comparator: Apply strongest attribute recommendation
+  Agent->>Comparator: Apply independent fail-safe guardrails
+  Comparator-->>Graph: Return final party decision and audit evidence

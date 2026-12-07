@@ -1,0 +1,66 @@
+
+[project]
+name = "ofac-agent-service"
+version = "1.0.0"
+description = "Agentic AI based OFAC sanctions screening service"
+requires-python = ">=3.12,<3.13"
+
+dependencies = [
+    # REST API
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+
+    # Agent orchestration
+    "langchain==1.5.2",
+    "langchain-core==1.8.5",
+    "langchain-ollama==1.2.0",
+    "langgraph==1.2.24",
+
+    # MCP integration
+    "fastmcp==4.2.6",
+    "mcp==2.3.0",
+
+    # Model client and embeddings
+    "ollama==0.6.3",
+
+    # PostgreSQL and vector database
+    "psycopg[binary]==3.3.9",
+    "psycopg-pool==3.3.3",
+    "pgvector==0.5.1",
+
+    # Validation and configuration
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "python-dotenv==1.2.4",
+    "PyYAML==6.0.4",
+
+    # OFAC data import
+    "lxml==6.2.0",
+
+    # Agent evaluation
+    "langsmith==0.16.3",
+
+    # Observability
+    "opentelemetry-api==1.45.3",
+    "opentelemetry-sdk==1.45.3",
+    "opentelemetry-exporter-otlp-proto-http==1.45.3",
+    "opentelemetry-instrumentation-genai-langchain==1.3b0",
+
+    # Application logging
+    "structlog==25.5.0",
+
+    # Fuzzy matching
+    "rapidfuzz==3.14.7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*", "eval*"]
+exclude = ["data*", "java*", "logs*"]

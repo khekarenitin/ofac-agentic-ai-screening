@@ -1,0 +1,36 @@
+sequenceDiagram
+  autonumber
+  participant Operator as Import invocation
+  participant Import as SdnImportService
+  participant Parser as SdnXmlParser
+  participant Mapper as SdnXmlMapper
+  participant Repo as PostgreSQL repositories
+  participant DB as PostgreSQL OFAC schema
+  participant DocEmb as EntityEmbeddingService
+  participant NameEmb as EntityNameEmbeddingService
+  participant Ollama as Ollama embedding model
+  Operator->>Import: import_file(xml_path, data_as_of)
+  Import->>Repo: create dataset record
+  Import->>Parser: parse reference values
+  Parser-->>Import: reference records
+  Import->>Repo: batch insert reference values
+  Import->>Parser: parse feature types
+  Parser-->>Import: feature type records
+  Import->>Repo: batch insert feature types
+  loop Entity batches
+    Import->>Parser: parse SDN entity records
+    Parser-->>Import: source records
+    Import->>Mapper: map_entity(record)
+    Mapper-->>Import: mapped entity graph
+    Import->>Repo: insert_batch(entities and related records)
+  end
+  Import->>Repo: flush_relationships()
+  Import->>DocEmb: process_dataset(dataset_id)
+  DocEmb->>DB: read entity content / persist document vectors
+  DocEmb->>Ollama: generate embeddings
+  Import->>NameEmb: process_dataset(dataset_id)
+  NameEmb->>DB: read names and aliases / persist name vectors
+  NameEmb->>Ollama: generate embeddings
+  Import->>Repo: update dataset status LOADED
+  Import-->>Operator: dataset_id
+  Note over Import,DB: On exception, import attempts to mark the dataset FAILED.
