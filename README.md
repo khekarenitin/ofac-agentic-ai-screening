@@ -1,167 +1,310 @@
-# Sanctions Screening Agent Service (Prototype)
+# OFAC Agentic AI Screening Platform
 
-A modular demo of an **agentic sanctions-screening workflow** with a **human review step**, exposed as an HTTP API that a payment system (for example Java) can call.
+An enterprise-oriented **Agentic AI sanctions screening proof of concept (POC)** demonstrating how LLM-powered agents, deterministic business rules, Retrieval-Augmented Generation (RAG), Model Context Protocol (MCP), and human review can work together in a financial transaction screening workflow.
 
-> **Scope:** educational prototype. Name-only matching against a small **fictional** watchlist.
-> It is **not** a production OFAC compliance system and does **not** detect fraud.
+The solution uses **LangGraph for agent orchestration**, **FastAPI for service integration**, and **PostgreSQL with pgvector for persistent storage and semantic retrieval**.
 
-## The flow
+> **Project scope:** Working, validated technical POC for demonstrating enterprise Agentic AI architecture. It is not a production OFAC compliance system, does not provide legal or compliance advice, and must not be used to make real payment screening decisions.
 
-```
-Payment system (Java)
-   |  POST /screen  (payment + parties)
-   v
-Screening service
-   |-- for each party: agent loop (LLM + search_watchlist tool) + guardrails
-   |-- overall result = most severe party result
-   |
-   +-- CLEAR  --------> status CLEARED          --> payment proceeds
-   |
-   +-- not CLEAR -----> status PENDING_REVIEW   --> payment is ON HOLD
-                              |
-                    Review UI shows the queue (GET /cases?status=PENDING_REVIEW)
-                              |
-              Reviewer clicks Approve / Reject / Escalate
-                              |  POST /cases/{id}/review
-                              v
-                 RELEASED  |  REJECTED  |  ESCALATED (second reviewer)
+## 1. Architecture Overview
 
-Every screening and every review is written to the audit trail.
-```
+The application follows a modular, layered architecture with a clear separation between agent orchestration, business rules, domain logic, and infrastructure.
 
-The payment is not blocked by a running thread. It is **held as saved state** (`PENDING_REVIEW`) until the reviewer's action arrives.
-
-## Project structure
+### High-level screening workflow
 
 ```text
-app/
-├── interfaces/             # FastAPI and MCP adapters
-├── application/            # Screening use cases and orchestration
-│   └── screening/          # ScreeningService, case lifecycle, review, audit
-├── domain/                 # Domain models, screening rules and ports
-│   ├── models/             # OFAC entities and value models
-│   └── screening/          # Decisions, comparator, ranking, provider port
-└── infrastructure/        # Frameworks, persistence and external integrations
-    ├── agent/              # LangChain/Ollama agent integration
-    ├── config/             # Application configuration
-    ├── database/           # PostgreSQL connection and health
-    ├── importer/           # SDN import and embedding pipelines
-    ├── mapper/             # SDN-to-domain mapping
-    ├── repository/         # PostgreSQL repositories
-    ├── utils/              # Infrastructure utilities
-    └── watchlist/          # CSV/PostgreSQL watchlist adapters
-
-demo_cli.py                # CLI entry point
-tests/                      # Existing test suite
+                 Payment System
+                       |
+                       v
+                  FastAPI API
+                       |
+                       v
+                Screening Service
+                       |
+                       v
+                 LangGraph Agent
+                       |
+             +---------+---------+
+             |                   |
+             v                   v
+       Sender Screening    Beneficiary Screening
+             |                   |
+             v                   v
+        MCP Watchlist       MCP Watchlist
+           Search               Search
+             |                   |
+             +---------+---------+
+                       |
+                       v
+              Candidate Retrieval
+                       |
+             +---------+---------+
+             |                   |
+             v                   v
+        Fuzzy Matching       RAG Retrieval
+             |                   |
+             +---------+---------+
+                       |
+                       v
+             Attribute Comparison
+                       |
+                       v
+             LLM Recommendation
+                       |
+                       v
+             Deterministic Guardrails
+                       |
+                       v
+               Final Case Outcome
+                       |
+             +---------+---------+
+             |                   |
+             v                   v
+          CLEARED           PENDING_REVIEW
+             |                   |
+             v                   v
+       Eligible for          Human Review
+         Release                 |
+                                 v
+                        APPROVE / REJECT /
+                            ESCALATE
 ```
 
-The restructuring changes package locations and imports; screening algorithms, matching thresholds, persistence formats, and agent behaviour are intentionally unchanged. LangGraph integration and extracting MCP into a separate project are later milestones.
+The sender and beneficiary screening branches are independently orchestrated through LangGraph.
 
-## 1. Quickest start: terminal demo (no installs)
+**Important architectural principle:** The LLM is a recommendation engine, not the final compliance decision-maker. Deterministic Python business rules and attribute comparison enforce the final screening outcome.
 
-Needs only Python 3.9+.
+## 2. Technology Stack
+
+| Category | Technology |
+|---|---|
+| Programming language | Python |
+| API framework | FastAPI |
+| Agent orchestration | LangGraph |
+| LLM integration | LangChain |
+| Local model runtime | Ollama |
+| Screening model | Llama 3.2 1B |
+| Embedding model | nomic-embed-text |
+| Agent-to-tool integration | MCP |
+| Vector database | PostgreSQL with pgvector |
+| Database access | Psycopg / connection pooling |
+| Retrieval | Fuzzy matching + semantic retrieval (RAG) |
+| Evaluation | LangSmith |
+| Testing | pytest |
+| Java integration example | Java HTTP client |
+
+## 3. Key Capabilities
+
+### 3.1 Agentic AI orchestration
+
+- LangGraph-based screening workflow.
+- Parallel sender and beneficiary screening.
+- Agent-driven candidate investigation using MCP tools.
+- Controlled agent execution with bounded processing steps.
+- Structured screening recommendations.
+- Separation of orchestration and deterministic business logic.
+
+### 3.2 Model Context Protocol (MCP)
+
+The application integrates MCP to expose watchlist search functionality to the screening agent.
+
+- MCP-based `search_watchlist` tool.
+- Agent-to-tool communication.
+- Database-backed candidate retrieval.
+- Separation between agent reasoning and watchlist access.
+- MCP integration maintained within the existing application.
+
+### 3.3 Hybrid matching and RAG
+
+The solution combines traditional matching techniques with semantic retrieval.
+
+- Fuzzy name matching.
+- PostgreSQL trigram-based name retrieval.
+- Semantic retrieval using vector embeddings.
+- PostgreSQL pgvector for embedding storage and similarity search.
+- Attribute comparison using available entity information.
+- Candidate ranking and screening recommendations.
+
+RAG complements traditional matching; it does not replace deterministic matching or business rules.
+
+### 3.4 Deterministic compliance guardrails
+
+The LLM does not independently determine whether a payment should be released.
+
+- Python business rules enforce screening constraints.
+- Candidate scores and attribute comparisons influence the final outcome.
+- Model recommendations are validated before acceptance.
+- Invalid model responses and technical failures are handled safely.
+- Uncertain screening outcomes remain subject to review.
+
+**Fail-safe principle:** A model or retrieval failure must never automatically result in a payment being cleared.
+
+### 3.5 Persistence and data management
+
+PostgreSQL serves as the authoritative persistence layer.
+
+- OFAC entity and name information.
+- Entity addresses and available attributes.
+- Screening cases and payment information.
+- Audit information.
+- Vector embeddings for semantic retrieval.
+- Connection pooling and database health management.
+
+The project includes an OFAC SDN data import pipeline.
+
+### 3.6 Human-in-the-loop review
+
+Screening outcomes can enter a review workflow rather than being automatically released.
+
+- Pending review cases.
+- Reviewer approval and rejection.
+- Escalation workflows.
+- Controlled review transitions.
+- Auditability of screening and reviewer actions.
+
+### 3.7 API integration
+
+FastAPI exposes the screening functionality to external applications.
+
+The project also contains a Java HTTP client example demonstrating how a Java-based payment application can interact with the screening service.
+
+## 4. Project Structure
+
+```text
+ofac-agentic-ai-screening/
+│
+├── app/
+│   ├── interfaces/          # FastAPI and MCP interfaces
+│   ├── application/         # Application services and workflows
+│   ├── domain/              # Domain models and business rules
+│   └── infrastructure/      # Database, agents, importers and adapters
+│
+├── tests/                   # Automated test suite
+├── eval/                    # Model evaluation assets
+├── docs/                    # Architecture documentation
+│   └── diagrams/            # Mermaid architecture and sequence diagrams
+│
+├── java/                    # Java integration example
+│
+├── demo_cli.py              # CLI entry point
+├── langgraph.json           # LangGraph configuration
+├── pyproject.toml           # Project and dependency configuration
+├── requirements.txt         # Python dependencies
+├── pytest.ini               # Test configuration
+└── README.md
+```
+
+## 5. Prerequisites
+
+- Python 3.12
+- PostgreSQL with pgvector support
+- Ollama
+- Llama 3.2 1B model
+- nomic-embed-text embedding model
+
+The application requires database configuration and the required models to be available before running the full screening workflow.
+
+## 6. Running the Application
+
+### 6.1 Set up the Python environment
+
+```bash
+python -m venv .venv
+```
+
+Windows:
+
+```powershell
+.venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6.2 Configure Ollama
+
+Ensure Ollama is installed and running.
+
+Pull the required models:
+
+```bash
+ollama pull llama3.2:1b
+ollama pull nomic-embed-text
+```
+
+### 6.3 Configure PostgreSQL
+
+Configure the PostgreSQL connection details using the application's environment configuration.
+
+Ensure the required database, schema, pgvector extension and imported OFAC data are available.
+
+Do not commit local credentials or environment files.
+
+### 6.4 Start the API
+
+```bash
+uvicorn app.interfaces.api:app --reload
+```
+
+Open the interactive API documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+The API documentation provides an interface to explore and invoke the available endpoints.
+
+### 6.5 Run the CLI demonstration
 
 ```bash
 python demo_cli.py
 ```
 
-It screens 3 sample payments, shows the review queue, performs reviewer actions (including ones that are **blocked** by the rules), and prints the audit trail. In PyCharm, right-click `demo_cli.py` and choose Run.
+The CLI provides a demonstration of the screening workflow and its case-handling behaviour.
 
-Run the tests:
-
-```bash
-python -m unittest discover -s tests -v
-```
-
-## 2. Run the API
+### 6.6 Run automated tests
 
 ```bash
-pip install fastapi uvicorn
-uvicorn app.interfaces.api:app --reload
+pytest -v
 ```
 
-Open **http://127.0.0.1:8000/docs**. This is an interactive page where you can try every endpoint without writing any code.
+## 7. Java Integration
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/screen` | Screen a payment. Returns the case and its status |
-| GET | `/cases?status=PENDING_REVIEW` | Review queue |
-| GET | `/cases/{case_id}` | One case |
-| POST | `/cases/{case_id}/review` | Reviewer action: APPROVE, REJECT or ESCALATE |
-| GET | `/cases/{case_id}/audit` | Audit trail for the case |
-| GET | `/health` | Service status and mode (DEMO or LIVE) |
+The `java/` directory contains a Java HTTP client example.
 
-Example request body for `POST /screen`:
+It demonstrates how a Java-based payment application can communicate with the Python screening service.
 
-```json
-{
-  "payment_id": "PAY-2001",
-  "amount": 98000,
-  "currency": "USD",
-  "parties": [
-    {"role": "SENDER", "name": "Global Imports Inc", "country": "USA", "type": "entity"},
-    {"role": "BENEFICIARY", "name": "Victor Petrenko", "country": "Russia", "type": "individual"}
-  ]
-}
-```
+This illustrates a polyglot enterprise architecture in which:
 
-Example body for `POST /cases/{case_id}/review`:
+- Java/Spring Boot handles the existing payment application.
+- Python/FastAPI hosts the Agentic AI screening service.
+- REST APIs provide the integration boundary.
+- PostgreSQL maintains screening and compliance-related data.
 
-```json
-{"action": "ESCALATE", "reviewer": "alice", "reason": "High score and country agrees; second look needed."}
-```
+## 8. Evaluation and Observability
 
-## 3. Call it from Java
+The project incorporates model evaluation and application testing as part of the development lifecycle.
 
-See `java/PaymentScreeningClient.java` (Java 11+, no libraries). It shows `screen`, `review` and `audit` calls. In real code, parse the JSON with Jackson or Gson and read the `status` field:
+- LangSmith-based evaluation.
+- Automated pytest test suite.
+- Screening workflow validation.
+- Structured model output validation.
+- Agent execution diagnostics.
+- Application and database logging.
 
-- `CLEARED` -> release the payment.
-- `PENDING_REVIEW` -> save the payment as on hold; it now shows in the review queue.
+Model recommendations and final business decisions are treated as separate evaluation concerns.
 
-## 4. Live mode (real Claude)
+## 9. Architectural Design Principles
 
-Without a key the service runs in **DEMO mode**: a scripted stand-in with simple rules, **not an LLM**. To use real Claude:
+The solution follows several important enterprise architecture principles.
 
-```bash
-pip install anthropic
-```
+**Separation of concerns**
 
-Then set the key before starting:
+Agent orchestration, business rules, domain logic and infrastructure are independently organized.
 
-- PyCharm: Run -> Edit Configurations -> Environment variables -> `ANTHROPIC_API_KEY=your_key`
-- Windows Command Prompt: `set ANTHROPIC_API_KEY=your_key`
-- Windows PowerShell: `$env:ANTHROPIC_API_KEY="your_key"`
-- Mac/Linux: `export ANTHROPIC_API_KEY=your_key`
+**LLM as a recommender**
 
-The startup line shows `[LIVE MODE]`. Use `CLAUDE_MODEL` to choose a model. The API is billed separately from the Claude chat app. Never commit your key.
-
-## Design decisions
-
-- **Matching is code, reasoning is the LLM.** Matching is repeatable and explainable; the LLM judges ambiguous candidates.
-- **Guardrails live outside the model** (`agent.py`). The LLM cannot return CLEAR if any candidate scores 90 or higher, or if it never searched the watchlist. Any API or parsing failure becomes POTENTIAL_MATCH. The system fails safe, never open.
-- **Humans decide.** The agent only recommends. A reason is required for every review action.
-- **Four-eyes control** (`review.py`). A LIKELY_MATCH cannot be approved directly. It must be escalated, and a different reviewer must decide an escalated case.
-- **Idempotent screening.** Resubmitting the same `payment_id` returns the existing case, so retries never create duplicate holds.
-- **Audit trail.** Every screening (with tool calls and candidates) and every review (who, what, why, when) is appended to `audit_log.jsonl`.
-
-## Known limitations
-
-- Tiny fictional watchlist, not the real OFAC SDN list.
-- Name matching only: no date of birth, ID or address matching, and no transliteration handling.
-- Accuracy is not measured (no evaluation set for false positives or negatives).
-- In DEMO mode the decision is rule-based, not an LLM.
-- JSON-file storage, no authentication or authorization, no concurrency control beyond a lock. Not production ready.
-- No fraud detection.
-
-## Next steps
-
-1. Load the real OFAC SDN list (join the SDN, ALT and ADD files from OFAC's Sanctions List Service).
-2. Use date of birth and country to rank matches.
-3. Build a labelled test set and report accuracy.
-4. Replace the JSON store with a database, and add authentication and reviewer roles.
-5. Expose `search_watchlist` as an MCP server.
-6. Add time limits and alerts for cases pending too long.
-
-## Disclaimer
-
-For learning and demonstration only. Not legal or compliance advice. Do not use it to make real screening decisions.
+The model assists with candidate analysis, while
