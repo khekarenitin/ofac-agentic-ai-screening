@@ -30,11 +30,11 @@ FORCE_REVIEW_SCORE = 90.0
 MIN_REASON_LENGTH = 10      # reviewers must justify every decision
 
 # PostgreSQL configuration
-DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_HOST = os.getenv("DB_HOST", "")
 DB_PORT = int(os.getenv("DB_PORT", "5432"))
 DB_NAME = os.getenv("DB_NAME", "ofac_db")
 DB_USER = os.getenv("DB_USER", "postgres")
-DB_PASSWORD = os.getenv("DB_PASSWORD", "postgres_dev_2026")
+DB_PASSWORD = os.getenv("DB_PASSWORD", "")
 
 # Connection pool
 DB_POOL_MIN_SIZE = int(os.getenv("DB_POOL_MIN_SIZE", "2"))
